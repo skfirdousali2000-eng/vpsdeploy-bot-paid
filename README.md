@@ -1,0 +1,94 @@
+# Rehan Vps V1 Bot — LXC Edition
+
+Made by **Rehan Coder**
+Repo: https://github.com/skfirdousali2000-eng/Vps-deploy-bot-v2.git
+
+Fully automated Discord bot for managing LXC/LXD-based VPS containers — creation, resizing, suspension, port forwarding, multi-node support, and admin controls, all from Discord.
+
+## Requirements
+
+- A fresh Ubuntu or Debian server (root access)
+- A Discord Bot Token ([Discord Developer Portal](https://discord.com/developers/applications))
+- Your Discord User ID (main admin)
+- `git` installed (`sudo apt install git -y` if missing)
+
+## Installation (from GitHub)
+
+Clone the repo and run the installer as root:
+
+```bash
+git clone https://github.com/skfirdousali2000-eng/vpsdeploy-bot-paid
+cd vpsdeploy-bot-paid
+chmod +x install.sh
+sudo ./install.sh
+```
+
+Then follow the prompts:
+1. Choose the host OS (Ubuntu / Debian).
+2. Enter the bot display name and command prefix.
+3. Optionally enter the bot logo URL and banner URL (HTTPS image URLs).
+4. Enter the Discord Guild/Server ID, bot token, and main admin Discord ID(s).
+
+> If you're not using GitHub, just place `bot.py` and `install.sh` in the same folder on your server and run `sudo ./install.sh` directly.
+
+The script will:
+- Install and initialize LXD/LXC
+- Install Python 3, pip, and required packages (`discord.py`, `requests`)
+- Copy `bot.py` to `/root/bot.py`
+- Create and enable a `bot.service` systemd unit so the bot runs 24/7 and restarts on failure or reboot
+
+## Managing the Bot
+
+| Action | Command |
+|---|---|
+| Check status | `systemctl status bot` |
+| View live logs | `journalctl -u bot -f` |
+| Restart | `sudo systemctl restart bot` |
+| Stop | `sudo systemctl stop bot` |
+| Disable autostart | `sudo systemctl disable bot` |
+
+## Configuration
+
+Environment variables are stored in `/etc/rehan-vps-bot.env` (mode 600). After editing that file, apply changes with:
+
+```bash
+sudo systemctl restart bot
+```
+
+Key variables:
+
+| Variable | Description | Default |
+|---|---|---|
+| `GUILD_ID` | Target Discord server ID; commands are restricted to this server | — (required by installer) |
+| `DISCORD_TOKEN` | Your bot's token | — (required) |
+| `GUILD_ID` | Target Discord server ID; all prefix commands are restricted to this server | required by installer |
+| `MAIN_ADMIN_ID` | Your Discord user ID. Supports **multiple IDs**, comma-separated (e.g. `id1,id2,id3`) | — (required) |
+| `BOT_NAME` | Display name used in embeds | `Svm-v9` |\n| `BOT_LOGO_URL` | Optional logo image URL used in embeds | empty |\n| `BOT_BANNER_URL` | Optional banner image URL used in embeds | empty |
+| `PREFIX` | Command prefix | `!` |
+| `VPS_USER_ROLE_ID` | Role ID granted to VPS owners | — |
+| `DEFAULT_STORAGE_POOL` | LXD storage pool name | `default` |
+
+## Admin Management
+
+- `!admin-add @user` / `!admin-remove @user` — manage regular admins by mention (main admin only). Requires the user to be in the server.
+- `!add-admin <user_id>` / `!rm-admin <user_id>` — manage **main admins** by raw Discord ID (main admin only). Works even if the user isn't in the server yet. At least one main admin is always kept.
+- `!admin-list` — shows all main admins and regular admins.
+
+Multiple main admins are stored in the database (seeded from `MAIN_ADMIN_ID`), so changes made with `!add-admin`/`!rm-admin` persist across restarts.
+
+## Notes
+
+- The bot runs as **root** because it directly manages LXC containers via `lxc`/`lxd` — keep the bot token and server access secured.
+- `vps.db` (SQLite) is created automatically in `/root` on first run and stores nodes, VPS records, admins, and settings.
+- Run `!help` in Discord after the bot is online to see the full command list.
+
+## Invite and boost rewards
+
+- `!invite` — create a personal, non-expiring invite link.
+- `!invite-stats` — show verified invite count and unlocked reward count.
+- `!claim` — submit one unlocked invite VPS reward for admin fulfilment.
+- `!invite-perks <invites> <ram_gb> <cpu> <disk_gb>` — edit invite reward threshold/specs (admin).
+- `!boost-perks <ram_gb> <cpu> <disk_gb>` — edit boost reward specs (admin).
+- `!reward-claims` / `!reward-done <claim_id>` — review and mark pending rewards fulfilled (admin).
+
+Invite attribution requires the bot to have **Manage Server** permission so it can inspect invite use counts. Enable the **Server Members Intent** in the Discord Developer Portal. Invite rewards are stored as pending claims for an admin to provision; this code does not automatically create a VPS for a claim. Boost detection records a pending boost claim when a member starts boosting.
